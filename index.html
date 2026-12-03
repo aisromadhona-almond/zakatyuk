@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZakatLab</title>
+<style>
+:root{--em:#047857;--dk:#064e3b;--soft:#ecfdf5;--bg:#f5f7f6;--card:#fff;--line:#e3e8e6;--tx:#10201b;--mut:#5d6f68;--gold:#c9a227}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.wrap{max-width:960px;margin:auto;padding:0 16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding-block:12px}
+.logo{font-weight:800;font-size:20px;color:var(--dk);text-decoration:none}.logo b{color:var(--gold)}
+nav a{color:var(--mut);text-decoration:none;font-size:14px;margin-right:12px;font-weight:600}
+main{padding:24px 0 48px}
+h1{font-size:clamp(28px,6vw,48px);line-height:1.15;letter-spacing:-.02em}
+h2{margin-bottom:6px}.mut{color:var(--mut)}
+.hero{background:linear-gradient(135deg,var(--dk),var(--em));color:#fff;border-radius:24px;padding:48px 28px}
+.hero p{margin:14px 0 24px;opacity:.9}
+.btn{display:inline-block;border:0;border-radius:12px;padding:13px 22px;font:700 15px inherit;font-family:inherit;background:var(--em);color:#fff;cursor:pointer;text-decoration:none}
+.hero .btn{background:var(--gold);color:#1f1a05}
+.ghost{background:var(--soft);color:var(--dk)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+a.card{text-decoration:none;color:inherit}a.card:hover{border-color:var(--em)}
+.ico{width:42px;height:42px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:21px;margin-bottom:10px}
+label{display:block;font-weight:600;font-size:14px;margin-top:14px}
+input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:16px inherit;margin-top:4px}
+input:focus{outline:2px solid var(--em)}
+.check{display:flex;gap:10px;font-weight:500}
+.err{color:#b91c1c;font-size:14px;margin:10px 0}
+.total{background:var(--dk);color:#fff;border-radius:16px;padding:20px;margin:14px 0}.total strong{display:block;font-size:34px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:9px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:600;white-space:nowrap;padding-left:10px}#out{scroll-margin-top:110px}
+.note{border-left:4px solid var(--gold);background:#fffbeb;padding:12px 14px;border-radius:8px;font-size:14px;margin-top:14px}
+details{margin-top:10px}summary{font-weight:700;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+footer{font-size:13px;color:var(--mut);padding:20px 0 32px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#home">Zakat<b>Lab.</b></a>
+<nav><a href="#dashboard">Dashboard</a><a href="#jenis">Kalkulator</a><a href="#pengetahuan">Pengetahuan</a><a href="#panduan">Panduan</a></nav></div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">ZakatLab memberi estimasi berdasarkan data dan asumsi yang Anda isi, bukan fatwa. Untuk kasus khusus, konsultasikan dengan BAZNAS, LAZ, atau ahli fikih. Data keuangan diproses di perangkat Anda, tidak dikirim atau disimpan.</footer>
+<script>
+const PPT_GOLD=1200000, GOLD=2505000, GOLD_DATE="3 Desember 2026", NISAB_INCOME=7640144;
+const T={
+ perdagangan:{n:"Zakat Perdagangan",i:"🏪",haul:true,gold:true,f:[["stok","Nilai stok barang dagangan (harga pasar saat ini)",1],["kas","Kas dan uang di bank",1],["piutang","Piutang lancar",1],["utang","Utang jatuh tempo",-1]]},
+ penghasilan:{n:"Zakat Penghasilan",i:"💼",f:[["gaji","Penghasilan bruto per bulan",1],["lain","Honor / pendapatan lain bulan ini",1]]},
+ emas:{n:"Zakat Emas",i:"🪙",haul:true,gold:true,f:[["gram","Berat emas murni yang dimiliki (gram)",0]]},
+ tabungan:{n:"Zakat Uang & Tabungan",i:"🏦",haul:true,gold:true,f:[["uang","Uang tunai, tabungan, dan deposito (pokok)",1]]}
+};
+const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+// Format Indonesia: titik = ribuan, koma = desimal
+function parse(s){s=s.trim().replace(/^rp\s*/i,"");if(!/^(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/.test(s))return NaN;return Number(s.replace(/\./g,"").replace(",","."))}
+function hitung(k,v,price,haul){
+ const t=T[k];let base,nisab,rows=[];
+ if(k==="emas"){base=v.gram*price;rows.push(["Nilai emas ("+v.gram.toLocaleString("id-ID")+" g × "+rp(price)+")",rp(base)])}
+ else{base=t.f.reduce((a,[id,l,s])=>{rows.push([l,(s<0?"− ":"")+rp(v[id])]);return a+s*v[id]},0)}
+ nisab=t.gold?85*price:NISAB_INCOME;
+ const cukup=base>=nisab, wajib=cukup&&(!t.haul||haul);
+ return{base,nisab,cukup,wajib,zakat:wajib?base*.025:0,rows}
+}
+const app=document.getElementById("app");
+const card=(h,i,t,d)=>`<a class="card" href="${h}"><div class="ico">${i}</div><h3>${t}</h3><p class="mut">${d}</p></a>`;
+const pages={
+home:()=>`<section class="hero"><h1>Hitung Zakatmu,<br>Tunaikan dengan Tepat.</h1><p>Kalkulasi zakat lebih mudah, praktis, dan transparan.</p><a class="btn" href="#dashboard">Mulai Sekarang →</a></section>`,
+dashboard:()=>`<h2>Apa yang ingin kamu lakukan?</h2><div class="grid">${card("#jenis","🧮","Kalkulator Zakat","Hitung kewajiban zakat")}${card("#pengetahuan","📘","Pengetahuan Zakat","Kenali ketentuan zakat")}${card("#simulasi","🔁","Simulasi","Coba kasus Toko Berkah")}${card("#panduan","🧭","Panduan Zakat","Pahami cara menghitung")}</div>`,
+jenis:()=>`<h2>Pilih jenis zakat</h2><div class="grid">${Object.entries(T).map(([k,t])=>card("#hitung-"+k,t.i,t.n,"Kadar 2,5%")).join("")}</div>`,
+pengetahuan:()=>`<h2>Pengetahuan Zakat</h2><div class="card"><details open><summary>Apa itu zakat?</summary><p>Harta yang wajib dikeluarkan oleh seorang muslim atau badan usaha milik orang Islam untuk diberikan kepada yang berhak sesuai syariat.</p></details><details><summary>Syarat harta zakat mal</summary><p>Milik penuh, halal, cukup nisab, dan haul. Haul tidak disyaratkan pada zakat pendapatan.</p></details><details><summary>Nisab dan kadar</summary><p>Perdagangan, emas, dan uang: setara 85 gram emas, kadar 2,5%. Pendapatan 2026: ${rp(NISAB_INCOME)} per bulan, kadar 2,5%.</p></details><details><summary>Dasar rujukan</summary><p>UU No. 23 Tahun 2011; Peraturan Menteri Agama No. 52 Tahun 2014 beserta perubahannya (termasuk PMA No. 31 Tahun 2019); SK Ketua BAZNAS No. 15 Tahun 2026.</p></details></div>`,
+panduan:()=>`<h2>Panduan Penggunaan</h2><div class="card"><ol style="padding-left:20px"><li>Pilih jenis zakat.</li><li>Periksa harga emas dan sesuaikan dengan sumber tepercaya.</li><li>Isi nominal. Isi 0 jika tidak ada. Contoh: 20.000.000</li><li>Centang haul jika harta sudah dimiliki satu tahun hijriah dengan syarat terpenuhi.</li><li>Tekan Hitung Zakat, lalu baca rinciannya.</li></ol></div>`
+};
+function form(k,demo){
+ const t=T[k];
+ app.innerHTML=`<h2>${t.n}</h2><p class="mut">${demo?"Simulasi Toko Berkah. Ubah angka untuk mencoba skenario lain.":"Isi data, lalu tekan Hitung Zakat."}</p><form class="card" novalidate>
+ ${t.f.map(([id,l])=>`<label>${l}<input type="text" inputmode="decimal" name="${id}"></label>`).join("")}
+ ${t.gold?`<label>Harga emas per gram<input type="text" inputmode="decimal" name="price" value="${(demo?PPT_GOLD:GOLD).toLocaleString("id-ID")}"></label><small class="mut">${demo?"Asumsi harga emas pada kasus Toko Berkah, bukan harga hari ini ("+rp(GOLD)+", "+GOLD_DATE+").":"Nilai awal: harga dasar Antam 1 gram, "+GOLD_DATE+". Tidak diperbarui otomatis."}</small>`:""}
+ ${t.haul?`<label class="check"><input type="checkbox" name="haul"> Sudah mencapai haul (1 tahun hijriah)</label>`:""}
+ <div class="err" role="alert"></div><button type="button" class="btn">Hitung Zakat</button></form><section id="out" aria-live="polite"></section>`;
+ const f=app.querySelector("form"),out=document.getElementById("out"),err=f.querySelector(".err");
+ if(demo){const d={stok:100,kas:20,piutang:10,utang:15};for(const i in d)f[i].value=(d[i]*1e6).toLocaleString("id-ID");f.haul.checked=true}
+ f.oninput=()=>{out.innerHTML="";err.textContent=""};
+ const run=()=>{const v={};
+  for(const[id,l]of t.f){v[id]=parse(f[id].value);if(!Number.isFinite(v[id])){err.textContent=l+": isi angka yang valid (contoh 1.500.000, atau 0).";f[id].focus();return}}
+  const price=t.gold?parse(f.price.value):0;if(t.gold&&!(price>0)){err.textContent="Harga emas harus lebih dari 0.";return}
+  const r=hitung(k,v,price,t.haul&&f.haul.checked);
+  const why=r.wajib?"Memenuhi ketentuan wajib zakat menurut data yang diisi.":!r.cukup?"Belum mencapai nisab. Anda tetap dapat berinfak atau bersedekah.":"Sudah mencapai nisab, tetapi belum haul.";
+  out.innerHTML=`<div class="total">Zakat yang perlu ditunaikan<strong>${rp(r.zakat)}</strong>${why}</div><div class="card"><table>${[...r.rows,["Harta / penghasilan yang dihitung",rp(r.base)],["Nisab",rp(r.nisab)],["Kadar","2,5%"]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join("")}</table><div class="note">${k==="penghasilan"?"Nisab mengacu SK Ketua BAZNAS No. 15 Tahun 2026 (acuan emas 14 karat). Berlaku untuk ketentuan 2026; periksa pembaruan tahun berikutnya.":"Nisab dihitung 85 gram × harga emas yang Anda isi. Pilihan harga acuan memengaruhi hasil."}</div><div class="row"><a class="btn ghost" href="#jenis">Hitung jenis lain</a></div></div>`;
+  out.scrollIntoView({behavior:"smooth"})};
+ f.querySelector("button").onclick=run;
+ f.onsubmit=e=>e.preventDefault();
+ f.onkeydown=e=>{if(e.key==="Enter"&&e.target.type==="text"){e.preventDefault();run()}};
+}
+function route(){const h=location.hash.slice(1)||"home";const k=h.replace("hitung-","");
+ if(h==="simulasi")form("perdagangan",true);else if(h.startsWith("hitung-")&&T[k])form(k);else app.innerHTML=(pages[h]||pages.home)();scrollTo(0,0)}
+onhashchange=route;route();
+</script>
+</body>
+</html>
